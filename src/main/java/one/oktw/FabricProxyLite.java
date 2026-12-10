@@ -19,6 +19,8 @@ public class FabricProxyLite implements DedicatedServerModInitializer, IMixinCon
 
     @Override
     public void onInitializeServer() {
+        config.resolveForwardingSecret();
+
         // Packet receiver
         ServerLoginNetworking.registerGlobalReceiver(PLAYER_INFO_CHANNEL, new PacketHandler(config)::handleVelocityPacket);
         if (!config.getHackEarlySend()) {

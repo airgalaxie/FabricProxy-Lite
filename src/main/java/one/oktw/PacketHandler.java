@@ -13,6 +13,8 @@ import one.oktw.mixin.core.ConnectionAccessor;
 import one.oktw.mixin.core.ServerLoginPacketListenerAccessor;
 import org.apache.logging.log4j.LogManager;
 
+import java.net.InetSocketAddress;
+
 class PacketHandler {
     private final ModConfig config;
 
@@ -33,30 +35,35 @@ class PacketHandler {
                     return;
                 }
                 VelocityLib.checkVersion(buf);
-            } catch (Throwable e) {
+            } catch (RuntimeException e) {
                 LogManager.getLogger().error("Secret check failed.", e);
                 handler.disconnect(Component.nullToEmpty("Unable to verify player details"));
                 return;
             }
 
-            Connection connection = ((ServerLoginPacketListenerAccessor) handler).getConnection();
-            ((ConnectionAccessor) connection).setAddress(new java.net.InetSocketAddress(VelocityLib.readAddress(buf), ((java.net.InetSocketAddress) (connection.getRemoteAddress())).getPort()));
-
+            ServerLoginPacketListenerAccessor login = (ServerLoginPacketListenerAccessor) handler;
+            Connection connection = login.getConnection();
+            InetSocketAddress forwardedAddress;
             GameProfile profile;
             try {
+                if (!(connection.getRemoteAddress() instanceof InetSocketAddress remoteAddress)) {
+                    throw new IllegalStateException("Velocity forwarding requires an IP connection.");
+                }
+                forwardedAddress = new InetSocketAddress(VelocityLib.readAddress(buf), remoteAddress.getPort());
                 profile = VelocityLib.createProfile(buf);
-            } catch (Exception e) {
-                LogManager.getLogger().error("Profile create failed.", e);
+            } catch (RuntimeException e) {
+                LogManager.getLogger().warn("Unable to read the forwarded player address or profile.", e);
                 handler.disconnect(Component.nullToEmpty("Unable to read player profile"));
                 return;
             }
 
+            ((ConnectionAccessor) connection).setAddress(forwardedAddress);
             if (config.getHackEarlySend()) {
-                ((ServerLoginPacketListenerAccessor) handler).setAuthenticatedProfile(profile);
+                login.setResolvedUserProfile(profile);
                 handler.handleHello(new ServerboundHelloPacket(profile.name(), profile.id()));
             }
 
-            ((ServerLoginPacketListenerAccessor) handler).setAuthenticatedProfile(profile);
+            login.setResolvedUserProfile(profile);
         }));
     }
 }

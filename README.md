@@ -8,9 +8,10 @@ This will have the better compatibility with other mods.
 ## Setup
 
 * Download mod
-* Start server to generate config
+* Start the server once to generate the config. FabricProxy-Lite stops startup until a forwarding secret is configured.
 * Setting velocity `player-info-forwarding-mode` to `modern` and `forwarding-secret`
 * Setting `secret` in `config/FabricProxy-Lite.toml` match velocity config
+* Start the server again
 
 ## Config
 Here are all the parameters that you can set in the `FabricProxy-Lite.toml` config file or environment variables. Note that all properties require a value, but if the property isn't specified in the config file it'll just get populated by the default value. So the parameters that are marked as required needs a manually added value i.e. the Velocity forwarding secret.

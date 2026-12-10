@@ -43,7 +43,7 @@ public class VelocityLib {
                 return false;
             }
         } catch (final InvalidKeyException | NoSuchAlgorithmException e) {
-            throw new AssertionError(e);
+            throw new IllegalStateException("Unable to verify the Velocity forwarding signature.", e);
         }
 
         return true;

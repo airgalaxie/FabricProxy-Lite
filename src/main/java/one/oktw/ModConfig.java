@@ -7,6 +7,7 @@ import org.apache.logging.log4j.LogManager;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 
 public class ModConfig {
@@ -55,21 +56,27 @@ public class ModConfig {
             config.disconnectMessage = envDisconnectMessage;
         }
 
+        return config;
+    }
+
+    void resolveForwardingSecret() {
         String envSecret = System.getenv("FABRIC_PROXY_SECRET");
         if (envSecret != null) {
-            config.secret = envSecret;
+            secret = envSecret;
         } else {
             String envSecretFile = System.getenv("FABRIC_PROXY_SECRET_FILE");
             if (envSecretFile != null) {
                 try {
-                    config.secret = Files.readString(Path.of(envSecretFile));
-                } catch (IOException e) {
-                    LogManager.getLogger().error("Unable to read secret file {}: {}", envSecretFile, e);
+                    secret = Files.readString(Path.of(envSecretFile));
+                } catch (IOException | InvalidPathException e) {
+                    throw new IllegalStateException("Unable to read the Velocity forwarding secret from FABRIC_PROXY_SECRET_FILE.", e);
                 }
             }
         }
 
-        return config;
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException("Set the Velocity forwarding secret in config/FabricProxy-Lite.toml, FABRIC_PROXY_SECRET, or FABRIC_PROXY_SECRET_FILE before starting the server.");
+        }
     }
 
     public String getAbortedMessage() {
